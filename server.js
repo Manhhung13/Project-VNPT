@@ -2,26 +2,44 @@
 console.log(">>> THIS IS ROOT server.js <<<");
 require("dotenv").config();
 const express = require("express");
-const pool = require("./src/config/db"); // nếu bạn đã tạo db.js
-const sttRoutes = require("./src/routes/stt.routes"); // route STT nếu đã tạo
+const pool = require("./src/config/db");
+const { initDB } = require("./src/utils/db.helper");
+
+// Routes
+const sttRoutes = require("./src/routes/stt.routes");
 const sttSummaryRoutes = require("./src/routes/sttSummary.route");
+const actionItemsRoutes = require("./src/routes/actionItems.routes");
+const meetingsRoutes = require("./src/routes/meetings.routes");
 
 const app = express();
 app.use(express.json());
 
-// test DB 1 lần khi server khởi động
+// Initialize JSON database
 (async () => {
   try {
-    const [rows] = await pool.query("SELECT 1 AS test");
-    console.log("DB OK:", rows[0]);
+    await initDB();
+    console.log("JSON DB initialized");
   } catch (e) {
-    console.error("DB ERROR:", e.message);
+    console.error("JSON DB init error:", e.message);
   }
 })();
 
-// routes
-app.use("/api/stt", sttRoutes); // nếu đã có
+// Test MySQL DB connection
+(async () => {
+  try {
+    const [rows] = await pool.query("SELECT 1 AS test");
+    console.log("MySQL DB OK:", rows[0]);
+  } catch (e) {
+    console.error("MySQL DB ERROR:", e.message);
+  }
+})();
+
+// Routes
 app.get("/", (req, res) => res.send("VNPT STT backend is running"));
-app.use(sttSummaryRoutes);
+app.use("/api/stt", sttRoutes);
+app.use("/api/stt", sttSummaryRoutes); // Keep this for backward compatibility
+app.use("/api/action-items", actionItemsRoutes);
+app.use("/api/meetings", meetingsRoutes);
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server listening on port ${PORT}`));
